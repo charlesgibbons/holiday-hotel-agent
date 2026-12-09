@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Search Form</title>
+<meta name="claude:search" content="A form for planning a family holiday hotel search: pick regions, dates, travellers with children's ages, bedrooms, must-haves, budget and package airports. It builds a ready-to-paste request text, with the full search method written out, and opens it in a new Claude chat. The search starts from Google Hotels ranking and price badges. Styled like a luggage tag and boarding pass. Runs entirely in the browser with no API calls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly holiday planner, calm and tidy
+   IDEA: an airline boarding pass / luggage tag you fill in
+   PICTURE: the live pass on the right, built from the answers
+   COLOUR and TYPE: sea teal ground, sand paper, coral accent; DM Serif Display + Figtree
+   LAYOUT: one calm form column, live pass beside it; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#0f5e66,#082e33);--paper:light-dark(#fbf6ec,#13262a);--ink:light-dark(#1d2a2c,#e9efe9);--mute:light-dark(#5d6b6c,#9bb0ad);--line:light-dark(#e3d9c6,#2a4246);--acc:#ff6b4a;--field:light-dark(#fff,#0d1d20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:clamp(24px,4vw,48px) max(5vw,16px) 8px;color:#f3efe4;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
+.top p{margin:8px 0 0;max-width:70ch;color:#cfe3df}
+.wrap{max-width:1240px;margin:auto;padding:16px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border-radius:18px;padding:clamp(18px,3vw,28px);box-shadow:0 10px 30px rgb(0 0 0/.18)}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend,.lab{font-weight:700;font-size:15px;margin-bottom:8px;display:block;padding:0}
+.hint{color:var(--mute);font-size:13px;margin:-4px 0 8px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,.pill input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 140px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;width:1px;height:1px}
+.pill span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;background:var(--field);font-size:15px}
+.pill input:checked+span{background:var(--bg);color:#fff;border-color:var(--bg)}
+.kids{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kid{display:flex;gap:4px;align-items:center;background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px}
+.kid select{border:0;width:auto;min-height:40px;padding:6px}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:0;padding:10px 16px;cursor:pointer}
+.ghost{background:transparent;border:1.5px dashed var(--line);color:var(--ink)}
+.x{background:transparent;color:var(--mute);padding:6px 10px;min-height:40px}
+.budget{display:flex;gap:12px;align-items:center}
+.budget output{font-weight:700;white-space:nowrap;min-width:8ch;text-align:right}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--acc)}
+</style>
+<header class="top">
+  <h1>Plan the family hotel search</h1>
+  <p>Claude starts from Google Hotels' own ranking for your dates, family and filters, and notes any Deal or Great Price badges, which mark hotels priced below similar ones nearby. It then checks each shortlisted hotel really has the bedrooms you need and prices those units on Booking.com and Expedia, plus package deals if you pick airports. Fill this in, open it in Claude and press send.</p>
+</header>
+<main class="wrap">
+<form class="card" id="f" autocomplete="off">
+  <fieldset>
+    <legend>Regions</legend>
+    <p class="hint">Tap to add, or type your own separated by commas.</p>
+    <div class="pills" id="regionPills"></div>
+    <input id="regions" style="margin-top:10px" placeholder="e.g. Algarve, Sicily, Crete">
+  </fieldset>
+  <fieldset>
+    <legend>Dates</legend>
+    <div class="row">
+      <label><span class="lab">Check-in</span><input type="date" id="din"></label>
+      <label><span class="lab">Check-out</span><input type="date" id="dout"></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Travellers</legend>
+    <div class="row">
+      <label><span class="lab">Adults</span><select id="adults"></select></label>
+      <div><span class="lab">Children and ages</span><div class="kids" id="kids"></div></div>
+    </div>
+    <button type="button" class="ghost" id="addKid" style="margin-top:10px">+ Add child</button>
+  </fieldset>
+  <fieldset>
+    <legend>Bedrooms needed</legend>
+    <div class="pills" id="beds"></div>
+  </fieldset>
+  <fieldset>
+    <legend>Must-haves</legend>
+    <div class="pills" id="musts"></div>
+  </fieldset>
+  <fieldset>
+    <legend>Budget for the whole stay</legend>
+    <div class="budget"><input type="range" id="budget" min="0" max="20000" step="500" value="0"><output id="bOut">No cap</output></div>
+  </fieldset>
+  <fieldset>
+    <legend>Compare prices on</legend>
+    <div class="pills" id="srcs"></div>
+  </fieldset>
+  <fieldset style="margin:0">
+    <legend>Package holidays (flight + hotel)</legend>
+    <div class="pills" id="pk"></div>
+    <input id="airport" style="margin-top:10px" placeholder="Other airport, e.g. Southampton">
+  </fieldset>
+
+</form>
+<style>
+.pass{position:sticky;top:16px;background:var(--paper);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+@media(max-width:900px){.pass{position:static}}
+.stub{background:var(--acc);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.stub h2{font-size:28px}
+.stub small{font-weight:700;letter-spacing:.02em}
+.legs{padding:18px 22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;border-bottom:2px dashed var(--line)}
+.legs div span{display:block;color:var(--mute);font-size:13px}
+.legs div b{font-size:17px;overflow-wrap:anywhere}
+.legs .wide{grid-column:1/-1}
+.out{padding:18px 22px}
+.out textarea{min-height:220px;resize:vertical;font-size:15px;line-height:1.5}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.primary{background:var(--bg);color:#fff}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.msg{color:var(--mute);font-size:14px;align-self:center}
+</style>
+<aside class="pass" aria-live="polite">
+  <div class="stub"><h2>Holiday request</h2><small id="nights">14 nights</small></div>
+  <div class="legs" id="legs"></div>
+  <div class="out">
+    <label class="lab" for="req">Request for Claude</label>
+    <textarea id="req" readonly></textarea>
+    <div class="acts">
+      <a class="primary btn" id="open" href="https://claude.ai/new" target="_blank" rel="noopener">Open in Claude</a>
+      <button type="button" class="ghost" id="copy">Copy request</button>
+      <button type="button" class="ghost" id="reset">Reset</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </div>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const REG=['Algarve','Corsica','Sardinia','Sicily',"Côte d'Azur",'Crete','Mallorca','Costa del Sol'];
+const BEDS=['2 bedrooms','3 bedrooms','Price both'];
+const MUSTS=['Pool','Breakfast included','4+ rating','Beachfront','Kids club'];
+const SRCS=['Google Hotels','Booking.com','Expedia','Trivago','Hotel direct'];
+const PK=['No packages','Gatwick','Luton','Stansted','Heathrow'];
+const KEY='holidayForm.v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pills=(el,name,items,type,on)=>{$(el).innerHTML=items.map((t,i)=>`<label class="pill"><input type="${type}" name="${name}" value="${esc(t)}" ${on.includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')};
+pills('regionPills','reg',REG,'checkbox',[]);
+pills('beds','beds',BEDS,'radio',['Price both']);
+pills('musts','must',MUSTS,'checkbox',['Pool','Breakfast included','4+ rating']);
+pills('srcs','src',SRCS,'checkbox',['Google Hotels','Booking.com','Expedia']);
+pills('pk','pk',PK,'checkbox',['No packages']);
+$('adults').innerHTML=[1,2,3,4,5,6].map(n=>`<option ${n===2?'selected':''}>${n}</option>`).join('');
+let kids=[];
+const drawKids=()=>{$('kids').innerHTML=kids.length?kids.map((a,i)=>`<span class="kid">Age <select data-k="${i}" aria-label="Age of child ${i+1}">${Array.from({length:18},(_,n)=>`<option ${n===a?'selected':''}>${n}</option>`).join('')}</select><button type="button" class="x" data-rm="${i}" aria-label="Remove child ${i+1}">✕</button></span>`).join(''):'<span class="hint" style="margin:0">No children</span>'};
+const vals=n=>[...document.querySelectorAll(`input[name="${n}"]:checked`)].map(x=>x.value);
+const fmt=d=>d?new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'?';
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+function state(){return{reg:vals('reg'),regTxt:$('regions').value,din:$('din').value,dout:$('dout').value,ad:+$('adults').value,kids,beds:vals('beds')[0],must:vals('must'),bud:+$('budget').value,src:vals('src'),pk:vals('pk'),air:$('airport').value}}
+function build(){
+  const s=state();
+  const regs=[...s.reg,...s.regTxt.split(',').map(x=>x.trim()).filter(Boolean)];
+  const n=s.din&&s.dout?Math.round((new Date(s.dout)-new Date(s.din))/864e5):0;
+  $('nights').textContent=n>0?`${n} night${n>1?'s':''}`:'Check dates';
+  $('bOut').textContent=s.bud?'£'+s.bud.toLocaleString('en-GB'):'No cap';
+  const trav=`${s.ad} adult${s.ad>1?'s':''}`+(s.kids.length?` + ${s.kids.length} child${s.kids.length>1?'ren':''} aged ${list(s.kids.map(String))}`:'');
+  const airports=s.pk.filter(x=>x!=='No packages').concat(s.air.trim()?[s.air.trim()]:[]);
+  const pkTxt=s.pk.includes('No packages')||!airports.length?'No package deals needed.':`Also check package deals (flight + hotel) from ${list(airports)}.`;
+  $('legs').innerHTML=[['Regions',regs.join(', ')||'None yet','wide'],['Dates',`${fmt(s.din)} – ${fmt(s.dout)}`,'wide'],['Travellers',trav],['Bedrooms',s.beds||'2 bedrooms'],['Must-haves',s.must.join(', ')||'None','wide'],['Budget',s.bud?'£'+s.bud.toLocaleString('en-GB'):'No cap'],['Packages',airports.length&&!s.pk.includes('No packages')?airports.join(', '):'No']].map(([k,v,c])=>`<div class="${c||''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  const bedTxt=s.beds==='Price both'?'a 2-bedroom unit, and also price 3-bedroom units':`a ${s.beds||'2 bedrooms'} unit`.replace('bedrooms unit','bedroom unit');
+  const full=true;
+  const kidAges=s.kids.join(', ');
+  const ages=s.kids.map(a=>'&age='+a).join('');
+  const din=s.din||'YYYY-MM-DD',dout=s.dout||'YYYY-MM-DD';
+  const METHOD=`
+
+METHOD - follow these stages in order. Do not ask me questions; everything is above. Keep a task list.
+
+Stage 1 - Shortlist on Google Hotels (browser)
+- For each region open https://www.google.com/travel/search?q=hotels%20in%20<REGION>&hl=en-GB&gl=uk&curr=GBP
+- Set dates with the calendar (typing dates is unreliable), travellers (${s.ad} adults${s.kids.length?', children aged '+kidAges:''}), and filters: ${s.must.join(', ')||'Pool, 4+ rating'} (breakfast via All filters > Free breakfast).
+- Changing the search text keeps filters and travellers but resets dates - re-set them each time. If results stall, start a fresh search and re-apply everything.
+- Read name, lead price and rating from the elements with aria-label starting "Prices starting from" using a small script, not screenshots.
+- Note any Deal / Great Deal / Great Price badges; if none show (common more than ~6 months ahead) say so.
+- Google's lead price is the cheapest room for the party, NOT the 2-bed unit.
+
+Stage 2 - Verify bedroom count
+- For each candidate search "<hotel> two bedroom apartment", "three bedroom", "family suite two bedrooms".
+- Count only explicit evidence ("2 bedrooms", "Two-Bedroom Apartment"). "Family room", "suite with sofa bed" or "2 rooms" is NOT confirmed. Drop or flag hotels without a real unit; add apartment-hotels found this way even if Google missed them.
+
+Stage 3 - Price each unit type
+- Booking.com: https://www.booking.com/hotel/<cc>/<slug>.en-gb.html?checkin=${din}&checkout=${dout}&group_adults=${s.ad}&group_children=${s.kids.length}${ages}&no_rooms=1&selected_currency=GBP
+  Find the slug via https://www.booking.com/searchresults.en-gb.html?ss=<hotel name> (links a[data-testid=title-link]). "Unavailable for your dates" usually means rates are not loaded yet.
+  Read each row of #hprt-table: room name, total price, meal plan ("Breakfast £X" or "breakfast included"). Re-run the script after every page load.
+- Expedia: https://www.expedia.co.uk/h<ID>.Hotel-Information?chkin=${din}&chkout=${dout}&rm1=a${s.ad}${s.kids.map(a=>':c'+a).join('')}
+  Scroll to the bottom, split the page text on "View all photos for " to read unit name, bedrooms and "The current price is £X" (total). Expedia is often cheaper on non-refundable rates.
+${s.src.includes('Trivago')?`- Trivago: search each hotel on https://www.trivago.co.uk with the same dates, ${s.ad} adults${s.kids.length?' and children aged '+kidAges:''}, 1 room. Open its deals list and note the lowest total per room type (2-bed and 3-bed where shown), which site offers it, and whether breakfast is included. Trivago is a comparison site: record the booking site behind each price.
+`:''}${s.src.includes('Hotel direct')?`- Hotel direct: check the hotel's own website booking engine for the same dates and party; note any direct-booking perks.
+`:''}- Record per property: cheapest option that fits us, 2-bed price, 3-bed price, breakfast included or cost per person per day, and breakfast total for the stay (cost x people x nights).
+
+Stage 4 - Packages (only if asked above)
+- Search "<hotel> jet2holidays OR easyjet holidays OR tui" to see who sells it.
+- Use the operator's own search with airport, month, nights and children's ages; use real clicks (forms ignore scripted input). If a month shows no availability, report that - do not guess.
+- Expedia landing-page flight+hotel prices are indicative only; label them so.
+
+Rules
+- Never present a lead price as the 2-bed price.
+- State plainly when badges, packages or rates are unavailable; never fill gaps.
+- State assumptions (e.g. breakfast priced per person per day).
+- Close any browser tabs you opened when done.`;
+  $('req').value=(full?'Search for family holiday hotels using the method below.':'Use the family-holiday-hotel-finder skill.')+`
+
+Regions: ${regs.join(', ')||'(add regions)'}
+Dates: ${fmt(s.din)} to ${fmt(s.dout)} (${n} nights)
+Travellers: ${trav}
+Accommodation: must have ${bedTxt}.
+Must-haves: ${s.must.join(', ')||'none'}
+Budget for the whole stay: ${s.bud?'up to £'+s.bud.toLocaleString('en-GB'):'no cap'}
+Compare prices on: ${s.src.join(', ')||'Booking.com, Expedia'}
+${pkTxt}
+
+Give me the top 3 per region as a table with links, rating, cheapest price for us, 2-bed and 3-bed prices, and whether breakfast is included or what it costs. Then short notes on rates not yet available, package findings, and one next step.`+(full?METHOD:' Skip the intake form — everything is above.');
+  $('open').href='https://claude.ai/new?q='+encodeURIComponent($('req').value);
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(!s)return;
+  const set=(n,a)=>document.querySelectorAll(`input[name="${n}"]`).forEach(x=>x.checked=a.includes(x.value));
+  set('reg',s.reg||[]);set('must',s.must||[]);set('src',s.src||[]);set('pk',s.pk||[]);set('beds',[s.beds]);
+  $('regions').value=s.regTxt||'';$('din').value=s.din||'';$('dout').value=s.dout||'';$('adults').value=s.ad||2;$('budget').value=s.bud||0;$('airport').value=s.air||'';kids=Array.isArray(s.kids)?s.kids.map(Number):kids;
+}catch(e){}}
+load();drawKids();build();
+$('f').addEventListener('input',build);$('f').addEventListener('change',build);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('addKid').addEventListener('click',()=>{kids.push(8);drawKids();build()});
+$('kids').addEventListener('change',e=>{const i=e.target.dataset.k;if(i!=null){kids[+i]=+e.target.value;build()}});
+$('kids').addEventListener('click',e=>{const i=e.target.dataset.rm;if(i!=null){kids.splice(+i,1);drawKids();build()}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('req').value);$('msg').textContent='Copied — paste it into Claude.'}catch(e){$('req').select();$('msg').textContent='Select all and copy (Ctrl/⌘+C).'}});
+$('open').addEventListener('click',()=>{try{navigator.clipboard.writeText($('req').value)}catch(e){}$('msg').textContent='Opening a new Claude chat with the request filled in. If it arrives empty, paste (it is also copied).'});
+$('reset').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});
+}
+</script>
+</body>
+</html>
