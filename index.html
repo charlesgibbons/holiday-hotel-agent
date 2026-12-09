@@ -56,7 +56,9 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
   <p>Claude starts from Google Hotels' own ranking for your dates, family and filters, and notes any Deal or Great Price badges, which mark hotels priced below similar ones nearby. It then checks each shortlisted hotel really has the bedrooms you need and prices those units on Booking.com and Expedia, plus package deals if you pick airports. Fill this in, open it in Claude and press send.</p>
 </header>
 <main class="wrap">
-<form class="card" id="f" autocomplete="off">
+<form class="card fcard" id="f" autocomplete="off">
+  <div class="stub stub-in"><h2>Complete this</h2><small>Step 1</small></div>
+  <div class="fbody">
   <fieldset>
     <legend>Regions</legend>
     <p class="hint">Tap to add, or type your own separated by commas.</p>
@@ -99,7 +101,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
     <div class="pills" id="pk"></div>
     <input id="airport" style="margin-top:10px" placeholder="Other airport, e.g. Southampton">
   </fieldset>
-
+  </div>
 </form>
 <style>
 .pass{position:sticky;top:16px;background:var(--paper);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgb(0 0 0/.18)}
@@ -107,6 +109,9 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 .stub{background:var(--acc);color:#fff;padding:16px 22px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
 .stub h2{font-size:28px}
 .stub small{font-weight:700;letter-spacing:.02em}
+.fcard{padding:0;overflow:hidden}
+.fbody{padding:clamp(18px,3vw,28px)}
+.stub-in{background:#f2b33d!important;color:#1d2a2c!important}
 .legs{padding:18px 22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;border-bottom:2px dashed var(--line)}
 .legs div span{display:block;color:var(--mute);font-size:13px}
 .legs div b{font-size:17px;overflow-wrap:anywhere}
@@ -119,7 +124,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 .msg{color:var(--mute);font-size:14px;align-self:center}
 </style>
 <aside class="pass" aria-live="polite">
-  <div class="stub"><h2>Holiday request</h2><small id="nights">14 nights</small></div>
+  <div class="stub"><h2>Claude output</h2><small id="nights">14 nights</small></div>
   <div class="legs" id="legs"></div>
   <div class="out">
     <label class="lab" for="req">Request for Claude</label>
