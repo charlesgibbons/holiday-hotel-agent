@@ -1,4 +1,4 @@
-# Holiday hotel agent – search form
+# Family Hotel Deal Finder
 
 A single static page that builds a detailed family-hotel search request for Claude.
 
