@@ -124,7 +124,7 @@ input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--a
 .msg{color:var(--mute);font-size:14px;align-self:center}
 </style>
 <aside class="pass" aria-live="polite">
-  <div class="stub"><h2>Claude output</h2><small id="nights">14 nights</small></div>
+  <div class="stub"><h2>Claude output</h2><small>Step 2</small></div>
   <div class="legs" id="legs"></div>
   <div class="out">
     <label class="lab" for="req">Request for Claude</label>
@@ -165,12 +165,12 @@ function build(){
   const s=state();
   const regs=[...s.reg,...s.regTxt.split(',').map(x=>x.trim()).filter(Boolean)];
   const n=s.din&&s.dout?Math.round((new Date(s.dout)-new Date(s.din))/864e5):0;
-  $('nights').textContent=n>0?`${n} night${n>1?'s':''}`:'Check dates';
+  
   $('bOut').textContent=s.bud?'£'+s.bud.toLocaleString('en-GB'):'No cap';
   const trav=`${s.ad} adult${s.ad>1?'s':''}`+(s.kids.length?` + ${s.kids.length} child${s.kids.length>1?'ren':''} aged ${list(s.kids.map(String))}`:'');
   const airports=s.pk.filter(x=>x!=='No packages').concat(s.air.trim()?[s.air.trim()]:[]);
   const pkTxt=s.pk.includes('No packages')||!airports.length?'No package deals needed.':`Also check package deals (flight + hotel) from ${list(airports)}.`;
-  $('legs').innerHTML=[['Regions',regs.join(', ')||'None yet','wide'],['Dates',`${fmt(s.din)} – ${fmt(s.dout)}`,'wide'],['Travellers',trav],['Bedrooms',s.beds||'2 bedrooms'],['Must-haves',s.must.join(', ')||'None','wide'],['Budget',s.bud?'£'+s.bud.toLocaleString('en-GB'):'No cap'],['Packages',airports.length&&!s.pk.includes('No packages')?airports.join(', '):'No']].map(([k,v,c])=>`<div class="${c||''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
+  $('legs').innerHTML=[['Regions',regs.join(', ')||'None yet','wide'],['Dates',`${fmt(s.din)} – ${fmt(s.dout)}`+(n>0?` (${n} night${n>1?'s':''})`:''),'wide'],['Travellers',trav],['Bedrooms',s.beds||'2 bedrooms'],['Must-haves',s.must.join(', ')||'None','wide'],['Budget',s.bud?'£'+s.bud.toLocaleString('en-GB'):'No cap'],['Packages',airports.length&&!s.pk.includes('No packages')?airports.join(', '):'No']].map(([k,v,c])=>`<div class="${c||''}"><span>${k}</span><b>${esc(v)}</b></div>`).join('');
   const bedTxt=s.beds==='Price both'?'a 2-bedroom unit, and also price 3-bedroom units':`a ${s.beds||'2 bedrooms'} unit`.replace('bedrooms unit','bedroom unit');
   const full=true;
   const kidAges=s.kids.join(', ');
